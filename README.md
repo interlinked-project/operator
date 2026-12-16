@@ -43,6 +43,21 @@ handler.Rotate(ctx, turns, roster, beats, duty)
   now (for example, its public address answers). One that is not fit does not
   say it is here, so the next one takes the job.
 
+## Saying where an operator can be reached
+
+`client.Places` keeps one operator's web address in a record of its own in
+storage, so anyone who reads storage can find it, with no list on one server.
+
+```go
+places := client.Places{Storage: storageReplicas}
+places.Announce(ctx, myAddress, "https://relay.example") // when it moves too
+where, _ := places.Address(ctx, someoneElse)             // "" if unknown
+places.Withdraw(ctx, myAddress)                          // take it back
+```
+
+Only the storage's writers can change a record, so an address can be trusted
+as far as the clan trusts its storage writers.
+
 ## What it does not do
 
 - It does not stop two operators from doing the job at once when the line
