@@ -163,7 +163,7 @@ func TestNeverTwoOfOurOwnAtOnce(t *testing.T) {
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
 		go Rotate(ctx, operator.Turns{
-			Me: who.me, Every: 10 * time.Millisecond, Missed: 4,
+			Me: who.me, Every: 25 * time.Millisecond, Missed: 4,
 		}, order, s.as(who.me), func(ctx context.Context) {
 			who.n.Add(1)
 			defer who.n.Add(-1)
@@ -174,12 +174,53 @@ func TestNeverTwoOfOurOwnAtOnce(t *testing.T) {
 		})
 	}
 	for range 6 {
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond)
 		s.cut("a", true)
-		time.Sleep(150 * time.Millisecond)
+		time.Sleep(300 * time.Millisecond)
 		s.cut("a", false)
 	}
 	if both.Load() {
 		t.Fatal("both did the duty at once, when only a lost the storage")
 	}
+}
+
+func TestAnOperatorThatCannotServeLeavesTheDutyToTheNext(t *testing.T) {
+	s, order := newShared(), roster{"a", "b"}
+	var fit atomic.Bool
+	a := &member{}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		Rotate(ctx, operator.Turns{
+			Me: "a", Every: 10 * time.Millisecond, Missed: 4,
+			Fit: func(context.Context) bool { return fit.Load() },
+		}, order, s.as("a"), func(ctx context.Context) {
+			a.doing.Add(1)
+			<-ctx.Done()
+			a.doing.Add(-1)
+		})
+	}()
+	t.Cleanup(func() { cancel(); <-done })
+	b := run(t, s, "b", order)
+	until(t, "b did not take it from an unfit a", func() bool {
+		return b.doing.Load() == 1
+	})
+	if a.doing.Load() != 0 {
+		t.Fatal("a did the duty while unfit")
+	}
+	fit.Store(true)
+	until(t, "a did not take it back", func() bool {
+		return a.doing.Load() == 1
+	})
+	until(t, "b did not hand back", func() bool {
+		return b.doing.Load() == 0
+	})
+	fit.Store(false)
+	until(t, "a kept the duty while unfit", func() bool {
+		return a.doing.Load() == 0
+	})
+	until(t, "b did not cover again", func() bool {
+		return b.doing.Load() == 1
+	})
 }

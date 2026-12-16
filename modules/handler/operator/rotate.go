@@ -65,13 +65,20 @@ func Rotate(
 	patience := max(1, t.Missed-2)
 	for {
 		now := time.Now()
-		if err := beats.Beat(ctx, t.Me); err != nil {
-			failed++
-			steady = 0
-			slog.Warn("could not say we are here", "error", err)
-		} else {
-			failed = 0
-			steady++
+		fit := t.Fit == nil || t.Fit(ctx)
+		switch err := error(nil); {
+		case !fit:
+			// not saying we are here lets the next one take the duty
+			failed, steady = 0, 0
+		default:
+			if err = beats.Beat(ctx, t.Me); err != nil {
+				failed++
+				steady = 0
+				slog.Warn("could not say we are here", "error", err)
+			} else {
+				failed = 0
+				steady++
+			}
 		}
 		if list, err := roster.Operators(ctx); err == nil {
 			order = list
@@ -81,8 +88,8 @@ func Rotate(
 		// Taking the duty needs a few beats in a row: the one that holds it
 		// has then seen us and handed it back. Keeping it needs only that we
 		// are seen.
-		mine := stop != nil && failed < patience ||
-			stop == nil && steady >= t.Missed
+		mine := fit && (stop != nil && failed < patience ||
+			stop == nil && steady >= t.Missed)
 		holder := ""
 		for _, who := range order {
 			if who == t.Me && mine || who != t.Me && here(who, now) {

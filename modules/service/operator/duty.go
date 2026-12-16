@@ -45,6 +45,10 @@ type Turns struct {
 	Me     string
 	Every  time.Duration // how often it says it is here and looks at others
 	Missed int           // looks without a new count before it is missed
+	// Fit says whether this operator can do the duty right now, for example
+	// that its public address answers. An operator that is not fit does not
+	// say it is here, so the next one takes the duty. Nil means always fit.
+	Fit func(ctx context.Context) bool
 }
 
 // DefaultTurns looks every 5 seconds and misses an operator after 4 looks.

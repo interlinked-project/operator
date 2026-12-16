@@ -39,6 +39,9 @@ handler.Rotate(ctx, turns, roster, beats, duty)
 - An operator that cannot reach storage stops its job two looks before the
   others would take it over.
 - Someone who is not on the list never does the job.
+- `Turns.Fit` lets the app say whether this operator can do the job right
+  now (for example, its public address answers). One that is not fit does not
+  say it is here, so the next one takes the job.
 
 ## What it does not do
 
