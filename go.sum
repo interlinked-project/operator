@@ -1,0 +1,4 @@
+github.com/interlinked-project/cms v0.0.0-20261215181502-f8a29465f8ea h1:QR1dk2JKBBVMf3H2S/e4gDEa/vs2D2mlWMwIYfFM++M=
+github.com/interlinked-project/cms v0.0.0-20261215181502-f8a29465f8ea/go.mod h1:tuIjunPvf6+wG/1mvbqYB9k0EpTXdai4TuXbk7fR9co=
+github.com/interlinked-project/storage v0.0.0-20261214142457-ac96ee416d6e h1:Osuk+gBgolXmT+foKSI5sImLApigUTMQZeYsat9jKwE=
+github.com/interlinked-project/storage v0.0.0-20261214142457-ac96ee416d6e/go.mod h1:C0gAjNVHY1XPogPnAMkTLFFhFun54HjeLGDQwRQQWVI=

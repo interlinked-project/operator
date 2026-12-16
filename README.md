@@ -18,18 +18,42 @@ The first operator must answer `GET /health` with 200 while it is up. The
 second one asks every 5 seconds. After 3 failures in a row it starts the job.
 When the first one answers again, it stops the job, and only then waits again.
 
+## Taking turns, with no first operator typed in
+
+`Rotate` needs no address of another operator. The operators are the ones the
+cms lists, in the order they were appointed. Each says it is here every 5
+seconds by writing a record of its own into storage (its revision is a count
+that only rises). The first operator of the list whose count keeps rising does
+the job; the others wait. No clock is compared, so computers that disagree on
+the time still agree.
+
+```go
+turns := operator.DefaultTurns(myAddress)
+roster := client.Roster{Ledger: cmsLedger}
+beats := client.Beats{Storage: storageReplicas}
+handler.Rotate(ctx, turns, roster, beats, duty)
+```
+
+- An operator that returns waits for 4 beats in a row before it takes the job
+  back, so the one covering has seen it and stopped.
+- An operator that cannot reach storage stops its job two looks before the
+  others would take it over.
+- Someone who is not on the list never does the job.
+
 ## What it does not do
 
 - It does not stop two operators from doing the job at once when the line
   between them breaks but the first one is fine. The job must be one that the
   outside world refuses to take twice (a service that serves only one reader).
-- It does not choose who is first. You give it the address.
+- `Cover` does not choose who is first: you give it the address. `Rotate`
+  takes the order from the cms.
 
 ## Layout
 
 | Folder | What it is |
 |---|---|
 | `modules/service/operator` | what an app uses: `Duty`, `Standby` |
-| `modules/handler/operator` | `Cover`, the watching loop |
+| `modules/handler/operator` | `Cover` (watch one address) and `Rotate` (take turns) |
+| `modules/client/operator` | the roster from the cms and the count in storage |
 
 Licence: Apache-2.0.
